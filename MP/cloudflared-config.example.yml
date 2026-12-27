@@ -1,0 +1,24 @@
+# Example Cloudflare Tunnel ingress for GTA SA MP (raw TCP protocol).
+# Copy to ~/.cloudflared/config.yml (replace TUNNEL_UUID / hostname as needed).
+#
+# Host setup (one-time):
+#   cloudflared tunnel login
+#   cloudflared tunnel create gtasa-mp
+#   cloudflared tunnel route dns gtasa-mp gta.jnetai.com
+# Then run the tunnel while your MP server is running (launcher option 2 or ./start-server.sh):
+#   cloudflared tunnel --config ~/.cloudflared/config.yml run
+#
+# Remote players (Cloudflare edge does not expose raw TCP on port 7777 directly):
+#   cloudflared access tcp --hostname gta.jnetai.com --url 127.0.0.1:17777
+#   ./start-mp.sh --host 127.0.0.1 --port 17777 --name Friend
+#
+# The local end (127.0.0.1:7777) is this host's normal dual-stack MP server; cloudflared
+# connects to it over localhost, so no inbound router/firewall port is needed.
+
+tunnel: TUNNEL_UUID
+credentials-file: /home/jay/.cloudflared/TUNNEL_UUID.json
+
+ingress:
+  - hostname: gta.jnetai.com
+    service: tcp://127.0.0.1:7777
+  - service: http_status:404

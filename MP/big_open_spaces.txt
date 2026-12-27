@@ -1,0 +1,21 @@
+# Big open spaces / car parks: x y z_reference name
+# For each anchor the mod finds the nearest clear open spot for a Hunter (rotor clearance)
+# and a Rhino tank (clear of buildings/objects, away from road centres), spawns them if missing,
+# and auto-boards a nearby girlfriend first then friendly gang members (up to available seats).
+
+# The Pig Pen strip-club car park, East Los Santos
+2418.0 -1224.0 40.0 PigPen_CarPark
+
+# Verdant Meadows airstrip apron, Bone County
+365.4 2536.9 22.0 Verdant_Meadows
+
+# Los Santos International Airport apron
+1650.0 -2400.0 40.0 LS_Airport
+
+# Easter Bay Airport apron, San Fierro
+-1400.0 -300.0 30.0 SF_Airport
+
+# Las Venturas Airport apron
+1550.0 1500.0 40.0 LV_Airport
+
+# Add more open lots/car parks: x y z_reference Name

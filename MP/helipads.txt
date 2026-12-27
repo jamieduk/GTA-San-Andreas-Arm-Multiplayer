@@ -1,0 +1,11 @@
+# Helipads for the MP mod: one per line:  x y z [helicopter_model_id]
+# Default model 425 = Hunter (armed helicopter, mounted minigun).
+# The mod spawns a heli on a pad when you get within ~250 m and the pad has none of ours yet.
+# Add/edit coordinates here for any helipad you want covered.
+
+# Verdant Meadows airstrip helipad (Bone County)
+365.37 2536.89 16.66 425
+
+# Las Venturas roof helipads (Emerald Isle / Strip area)
+2097.87 2398.22 68.59 425
+2622.91 2704.80 30.54 425

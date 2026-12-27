@@ -1,0 +1,19 @@
+# Church locations: x y z  (mod spawns recruitable green Grove family members around the
+# nearest church and any church you approach within 150 m, and clears wanted level within 35 m).
+
+# Los Santos church (Idlewood)
+1783.10 -1647.31 23.26
+
+# San Fierro church (Missionary Hill / Santa Flora)
+-2021.67 1126.46 65.00
+
+# Tierra Robada / Bayside church area
+-2213.97 -2295.96 29.62
+
+# Las Venturas churches
+1493.93 751.02 20.91
+1544.62 676.21 20.52
+2230.18 2548.51 15.85
+
+# Palomino Creek church
+2256.73 -52.00 25.88

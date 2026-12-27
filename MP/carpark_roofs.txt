@@ -1,0 +1,23 @@
+# Multistorey car park roof candidate coordinates:  x y z_reference
+# The mod finds the highest roof below z_reference, checks the Hunter rotor footprint
+# (sphere radius 8.5 m, 0.5-17.5 m above the roof) for buildings/objects, and only then
+# spawns a green attack helicopter (Hunter) in the roof centre. Add/edit car parks here.
+
+# Las Venturas - multicarpark01_lvS
+2307.37 1453.18 90.0
+
+# San Fierro - kcarpark (Kings / downtown multi-storey)
+-2499.86 365.65 80.0
+
+# San Fierro - ggcarpark
+-2855.08 1034.21 80.0
+
+# Additional multi-storey car park roof LOD coordinates (x y z_reference)
+# Las Venturas / San Fierro additional decks
+1973.01 2358.16 50.0
+1983.73 2247.05 44.0
+-2466.51 421.48 70.0
+-2403.46 407.90 74.0
+-2479.22 348.09 71.0
+-1407.03 -225.13 49.0
+-1244.44 85.34 49.0

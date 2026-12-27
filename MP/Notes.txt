@@ -1,0 +1,341 @@
+GTA: San Andreas - Multiplayer (MP) notes
+=========================================
+
+All MP files live in:
+  /home/jay/Documents/Apps/Games/GTA-SA/MP/
+
+The game folder (../arm-rebuilt) and single-player saves
+(/home/jay/.local/share/gtasa-pc/GTASAsf*.b) are never modified by MP.
+MP keeps its own user folder:
+  /home/jay/.local/share/gtasa-pc/mp-user/
+    GTASAsf1.b       MP profile save (seeded from your SP save, or created in-game)
+    mp_profile.json  mod-written copy of clothes/weapon/ammo/armour/position
+    settings.ini, gta_sa.set
+    gtamp_drop.cmd / gtamp_drop.result      (used by drop-money.sh)
+    gtamp_action.cmd / gtamp_action.result  (used by mp-action.sh)
+
+Files:
+  launcher.sh        menu for SP / host / join / server / setup / drop money / gang actions / rollback
+  setup.sh           builds bin/libgtamp.so using existing gta_sa symbols (no game rebuild)
+                     (mod tick runs on the game main thread via SDL_PollEvent now)
+  start-server.sh    starts server/gtamp_server.py (default :: dual-stack IPv4+IPv6 :7777)
+  start-mp.sh        launches gta_sa with LD_PRELOAD=bin/libgtamp.so
+  drop-money.sh      drops a $10,000 cash pickup near the property/player
+  mp-action.sh       recruit/enemy, loot/tank/heli/probe/clear, die/bust and car upgrades
+                     (armor 1-3, tyres, reinforce)
+  helipads.txt       helipad coordinates for auto-spawning green attack helicopters
+  big_open_spaces.txt  Pig Pen car park + other big open-space anchors for tank + Hunter pair
+  carpark_roofs.txt  multistorey car park roof candidates (x y z_reference)
+  churches.txt       church locations for recruitable Grove family + safe zone
+  police_garages.txt optional explicit police station garage/open-bay tank spawn spots
+  cloudflared-config.example.yml  example Cloudflare Tunnel ingress (TCP -> local 7777)
+  rollback.sh        removes the MP build; --purge also moves mp-user to backups
+  server/gtamp_server.py, client/gtamp_mod.cpp, client/gen_symbols.py
+  logs/server.log, logs/client.log
+  crash.log          written on a fatal crash (signal, fault address, stack, last mod events)
+
+
+ORDER OF USE
+------------
+
+1) FIRST TIME / AFTER ANY MOD CHANGE: build
+   cd /home/jay/Documents/Apps/Games/GTA-SA/MP
+   ./setup.sh
+   - Generates client/gtamp_symbols.h from ../arm-rebuilt/gta_sa and compiles bin/libgtamp.so
+     (the old library file is replaced atomically so a running game is not corrupted).
+   - start-mp.sh also runs setup automatically if the library is missing, but run it yourself
+     after editing the mod.
+   - If an MP game is already running when you rebuild, save and quit it, then relaunch so the
+     new libgtamp.so is loaded (scripts report "no response"/queued if the old library is loaded).
+
+2) SINGLE PLAYER (unchanged)
+   ./launcher.sh            -> option 1
+   or:  ../start.sh
+   or:  ./launcher.sh sp
+
+3) MULTIPLAYER - HOST + PLAY ON ONE MACHINE (easiest)
+   ./launcher.sh            -> option 2 "Multiplayer: Host game (server + play)"
+   or:  ./launcher.sh host
+   Starts start-server.sh on the chosen port (default 7777) in the background, then launches
+   start-mp.sh pointing at 127.0.0.1. Exiting the game stops the local server.
+
+   Manual (two terminals):
+     Terminal A:  ./start-server.sh --port 7777
+     Terminal B:  ./start-mp.sh --host 127.0.0.1 --port 7777 --name YourName
+
+4) MULTIPLAYER - JOIN SOMEONE ELSE
+   Host:      ./start-server.sh --port 7777   (binds 0.0.0.0; allow TCP 7777 through firewall)
+   Joiners:   ./start-mp.sh --host <HOST_IP> --port 7777 --name YourName
+              (or ./launcher.sh -> option 3 "Join game")
+   Do NOT run start-server.sh on a joining machine. start-mp.sh retries "waiting for server".
+
+5) IN GAME (host and joiners)
+   - If an SP save existed when MP first started, start-mp.sh COPIED it to
+     mp-user/GTASAsf1.b. In the menu choose:
+         START GAME -> LOAD GAME -> slot 1  (your character with your clothes/weapons)
+   - If there was no SP save, choose START GAME -> NEW GAME. The mod gives a default online
+     loadout (default clothes, Pistol 100 ammo, armour 50) and saves it to mp-user/GTASAsf1.b
+     and mp-user/mp_profile.json for later sessions.
+   - In-game saving goes to the MP user folder, never to the SP saves.
+
+6) PLAYERS, GANGS, LOOT, RESPAWN (automatically active when the mod is loaded)
+   - Remote joined players are free-for-all enemies (no allies):
+       * their ped can be shot; if its health reaches 0 it drops to a 5-second respawn and
+         a kill event is sent to that player's client, which triggers their death/drops.
+       * loot/weapon drops are shared to all clients via the server (pickups appear locally
+         where the drop happened, so other players can collect money and weapons).
+   - Recruit green Grove gang members (unlimited up to the pool cap of 128 in this build):
+       ./mp-action.sh recruit 5          (or launch menu option 7)
+     They use FAM1/FAM2/FAM3 models (green clothes), follow you, fight nearby purple enemies,
+     and their alive count is your gang strength. As soon as you have at least 1 alive ally,
+     purple Ballas enemies (BALLAS1/2/3, ped type GANG1, pistol/Micro Uzi) spawn nearby and keep
+     coming in waves. Manual enemy spawn: ./mp-action.sh enemy 5 (menu option 8).
+   - Enemy/ally deaths: drop cash and their weapon pickup (shared via server events).
+   - Auto family/gang at session start: 3 green Grove allies near you + recruitable FAM peds
+     around the nearest church (and any church you come within 150 m of).
+   - Player death (wasted):
+       * drops some cash (10% of score, $100-$2000) + all carried weapons at the death spot
+         for other players to collect (broadcast as shared drops),
+       * your loadout is snapshotted and restored when you respawn at hospital (weapons kept).
+   - Player busted:
+       * loses a little money (5%, $25-$500),
+       * all carried weapons are dropped as pickups near the nearest police station; collect
+         them after respawning at the police station.
+   - World loot spawns automatically near you while playing:
+       * nearby ammo/weapon + body armour crate every ~28-48 s,
+       * $1000 alley cash stash every ~42-67 s,
+       * under-bridge stash (weapon + armour) when you are on a bridge/elevated road to ~2 s
+         after each cooldown: it probes the ground z below you and drops at the lower ground,
+       * pickups use normal GTA pickups; weapon/armour loot expires after ~2 min, cash lasts.
+   - Green attack helicopters / helipads / multistorey car parks (works even playing alone):
+       * MP/helipads.txt lists x y z [model] pads. When you get within ~160 m of an empty pad
+         (no vehicle within 14 m) with rotor clearance, the mod spawns a Hunter (model 425,
+         green attack helicopter with mounted minigun). Default pads: Verdant Meadows + 2 LV
+         roof helipads.
+       * Open-space Hunters: every ~45-75 s one is spawned in a flat open patch 25-150 m from
+         you, after rejecting positions within 9 m of car road path nodes and testing the
+         rotor/lower-body sphere for buildings/objects/light poles (clearance ok in log).
+       * MP/carpark_roofs.txt lists `x y z_reference` candidates for multistorey car parks.
+         The mod finds the highest roof below z_reference, checks clearance with
+         CWorld::TestSphereAgainstWorld (radius 8.5 m, z+0.5..17.5 m above the roof, buildings
+         and objects only), and only if clear spawns a Hunter in the centre of the roof.
+         Default candidates now include LV/SF decks plus additional LOD car-park roofs
+         (10 candidates total: 2307.37 1453.18, -2499.86 365.65, -2855.08 1034.21,
+         1973.01 2358.16, 1983.73 2247.05, -2466.51 421.48, -2403.46 407.90,
+         -2479.22 348.09, -1407.03 -225.13, -1244.44 85.34). Each is tested for roof
+         existence and rotor/building clearance; blocked ones are skipped/retried.
+       * The mod no longer deletes or converts live standard helicopters in the vehicle pool
+         (doing that left stale vehicle/animation references and crashed the game). If a pad is
+         occupied by a parked standard heli, our attack helicopter spawns at a clear spot a few
+         metres beside it instead; existing standard helis are left untouched.
+       * Note: open-space heli validation rejects road-centred spots and light poles/objects via
+         collision spheres; roofs/pads use the same rotor clearance check.
+       * Manual spawn near you: ./mp-action.sh heli (or menu option 9). Test standard removal:
+         ./mp-action.sh stdheli (spawns a Maverick which the cleaner removes).
+       * ./mp-action.sh probe logs per-pad/carpark clearance and roof results (best run near
+         the car park so its map collision is streamed in).
+       * Note: GTA SA's Hunter minigun is a pilot/driver weapon in the base game; a passenger
+         cannot control that mounted gun without deeper engine changes. Passengers can still
+         use their own weapons/ride along. Spawned helis/tanks are local to each client's
+         game world (vehicle sync between players is not implemented).
+   - Family/gang auto-spawn while waiting for players (works alone):
+       * Active cap is now **4 green family + 4 purple Ballas at a time**. Nothing is queued
+         beyond those caps (recruit/enemy manual commands also clamp and return cap error).
+       * After ~3 s stable OUTDOORS, initial spawn queues up to 4 family: 2 near you + up to 2
+         around the nearest church when it is within 180 m; otherwise all 4 near you.
+         Family and Ballas each have a **60-second wave timer**: each minute free family slots
+         are refilled (around the nearest church if you are within 200 m, otherwise near you)
+         and Ballas slots are filled to 4. No more 5-10 second waves.
+       * Every gang member spawns ONLY on the pavement/sidewalk band: candidate must be
+         outside the road carriageway half-width derived from the nearest car path node's
+         Width, within ~5 m beyond that edge, same street level as the player, clear of
+         buildings/objects, not in interiors (z > 800) and not on roofs/floors. Driving past
+         or sitting in a vehicle will not place anyone on the road; followers also do not
+         teleport while you are in a vehicle, and their teleports use the same sidewalk test.
+       * Spawns are paced (max one NPC every 0.30 s) and deletions are deferred to CWorld's
+         own cleanup to prevent reference-list crashes/hangs during heavy fights.
+       * Church family stand guard and fight nearby Ballas; walk within ~8 m of an unrecruited
+         one to recruit it. Purple Ballas waves are capped at 4 alive too.
+   - More Banshee traffic:
+       * The mod injects Banshee (model 429) into 14 general traffic car groups, raises its
+         vehicle frequency from 5 to 30 (weighted traffic selection), requests/loads it, and
+         ensures it is in CPopulation::m_AppropriateLoadedCars so normal road traffic picks
+         it much more often (logs "Banshee traffic boost" / frequency / active lines).
+       * Churches are safe zones: within 35 m of any church in churches.txt the mod clears your
+         wanted level (CPlayerPed::SetWantedLevel(0) every 0.5 s; log on entering safe zone).
+       * MP/churches.txt lists x y z for 7 churches (LS, SF, Bayside, 3 LV, Palomino Creek).
+   - Tanks every 10 minutes:
+       * The mod arms a 10-minute timer when you enter playing; each expiration queues a Rhino
+         tank (model 432) at the nearest police station garage/open bay (from
+         CRestart::PoliceRestartPoints + clearance search; explicit spots can be put in
+         MP/police_garages.txt as x y z lines). If the station map area is not streamed the
+         restart-point position is used directly. Positions are checked away from road centres
+         and light poles/buildings when the map is loaded. Immediate test: ./mp-action.sh tank.
+         Timer/log line shows in MP/logs/client.log.
+   - Territory war (server side, based on alive recruited gang members):
+       * server tracks zones (Grove Street, Idlewood, Jefferson, Glen Park, Playa del Seville,
+         East Los Santos, Willowfield, Downtown LS).
+       * each player's S update includes their alive allied gang count; for each zone the
+         server gives ownership to the present player with the most alive gang members
+         (contested zones flip to the larger gang). A player can hold as many zones as they
+         can maintain with their gang alive.
+       * ownership updates are broadcast as "T ..." lines; see MP/logs/server.log and
+         MP/logs/client.log, e.g. "[gtamp] territory: 2 Jefferson 1 jay 3 2220.0 -1300.0 160.0".
+   - Commands while the MP game window is focused/rendering:
+       ./mp-action.sh recruit N     spawn N green allies (requested models stream next frame)
+       ./mp-action.sh enemy N       spawn N purple Ballas enemies
+       ./mp-action.sh loot          immediate weapon+armour+$1000 near you
+       ./mp-action.sh heli          spawn an armed Hunter near you
+       ./mp-action.sh tank          queue a Rhino tank spawn near you now
+       ./mp-action.sh stdheli       spawn a standard Maverick (to test non-attack heli removal)
+       ./mp-action.sh probe         log helipad/carpark roof clearance checks
+       ./mp-action.sh clear         remove all spawned gang members/enemies
+       ./mp-action.sh die           test wasted flow (ForceDeathRestart)
+       ./mp-action.sh bust          test arrest flow (ArrestPlayer; drops at police station)
+     Queued action file is <mp-user>/gtamp_action.cmd; result in gtamp_action.result.
+     If the game window is minimized/occluded, the render loop pauses; focus/raise the game
+     window and the queued action runs on the next rendered frame.
+
+7) DROP $10,000 CASH PICKUP NEAR THE PROPERTY (while MP game is running)
+   ./drop-money.sh 10000
+   - Default amount 10000. Scans CPickups::aPickUps for PICKUP_PROPERTY_FORSALE (type 18),
+     picks nearest for-sale marker, spawns ONE persistent exact-value pickup (type 19
+     PICKUP_MONEY_DOESNTDISAPPEAR, MonetaryValue=10000). Walk over it to get exactly $10,000.
+   - If no for-sale marker is active, falls back to near player (force with --near-player).
+   - Menus: launcher option 6. Target a specific user dir: --user-dir <DIR>.
+   - If no response: focus the game window; if still nothing, restart MP after rebuild.
+
+8) REBUILD AFTER CHANGES
+   ./setup.sh   then restart the MP game (save first if you changed progress).
+
+9) ROLLBACK
+   ./rollback.sh          removes bin/libgtamp.so + generated client/gtamp_symbols.h; verifies
+                          SP manifest in backups/sp-manifest.sha256.
+   ./rollback.sh --purge  also moves mp-user/ to backups/mp-user-<timestamp>.
+   Single player remains ../start.sh (launcher option 1) at all times.
+
+
+NETWORK: IPv4, IPv6, DOMAIN NAMES, CLOUDFLARE TUNNEL
+----------------------------------------------------
+Server:
+  - Default bind is --host :: -> dual-stack [::]:7777, accepting IPv4 (IPv4-mapped) and IPv6.
+    (If IPv6 is unavailable it falls back to 0.0.0.0 IPv4.)
+  - ./start-server.sh --host 0.0.0.0   IPv4 only
+  - ./start-server.sh --host ::1       localhost IPv6 only
+  - ./start-server.sh --host ::        IPv4 + IPv6 (default; also what launcher host uses)
+Client/mod:
+  - start-mp.sh --host accepts an IPv4 address, an IPv6 address (raw, no brackets, e.g.
+    2001:db8::5), or a DNS hostname (e.g. gta.jnetai.com). It uses getaddrinfo(AF_UNSPEC),
+    tries every A/AAAA address with a 3.5 s connect timeout, and logs which family connected.
+  - Host+play in launcher option 2 still uses 127.0.0.1:7777 against the same server.
+
+Direct internet (no tunnel):
+  1) Point DNS A (IPv4) and/or AAAA (IPv6) record(s) for gta.jnetai.com at the host's public
+     address(es). Cloudflare proxy (orange cloud) must be OFF for raw TCP port 7777 (DNS only).
+  2) Forward TCP port 7777 on the router to the host (IPv4) and allow TCP 7777 in the host
+     firewall (ufw/iptables/nftables); for IPv6 allow TCP 7777 inbound as well.
+  3) Remote players: ./start-mp.sh --host gta.jnetai.com --port 7777 --name Friend
+     or launcher -> Join -> host gta.jnetai.com / port 7777.
+
+Cloudflare Tunnel (works behind CGNAT; no inbound ports):
+  1) Keep the MP server on this machine (launcher option 2 or ./start-server.sh --port 7777;
+     it binds dual-stack and also serves your local game on 127.0.0.1:7777).
+  2) Run cloudflared on the host with ingress `hostname: gta.jnetai.com` ->
+     `service: tcp://127.0.0.1:7777` (see cloudflared-config.example.yml):
+       cloudflared tunnel login
+       cloudflared tunnel create gtasa-mp
+       cloudflared tunnel route dns gtasa-mp gta.jnetai.com
+       cloudflared tunnel --config ~/.cloudflared/config.yml run
+     You can run cloudflared in its own terminal while launcher option 2 runs server+game.
+  3) IMPORTANT: Cloudflare's free Tunnel edge does not proxy arbitrary raw TCP straight to
+     gta.jnetai.com:7777. Remote players run cloudflared's TCP access client locally:
+       cloudflared access tcp --hostname gta.jnetai.com --url 127.0.0.1:17777
+     then connect the mod to that local forward:
+       ./start-mp.sh --host 127.0.0.1 --port 17777 --name Friend
+     (or launcher -> Join -> host 127.0.0.1 port 17777). If you configure Cloudflare Access
+     for the TCP app, complete its login/service-token prompt in cloudflared access first.
+     cloudflared access keeps the tunnel connection open; leave it running while playing.
+  4) Host player uses launcher option 2 with 127.0.0.1:7777 as usual; remote clients come in
+     through cloudflared -> same server simultaneously (up to 32 clients in server code).
+  (If you want plain `--host gta.jnetai.com` with no cloudflared on players, use direct
+   DNS-only A/AAAA routing above, or later add a WebSocket/TLS front-end since the current
+   wire protocol is raw newline TCP.)
+
+   - Pig Pen car park + big open spaces (tank + green attack helicopter pair):
+       * MP/big_open_spaces.txt anchors (Pig Pen car park 2418 -1224, Verdant Meadows, LS/SF/LV
+         airport aprons by default). When you are within ~180 m of an anchor, the mod searches
+         outward (up to ~52 m, nearest-first) for a flat clear open spot for a Hunter (rotor/
+         light-pole/building clearance test) and an occasional Rhino tank (clear of
+         buildings/objects/fences, not on a road centre). Hunters are kept when missing;
+         tanks use a per-lot occasional timer (first try ~45-120 s after you arrive, then
+         ~150-300 s) so they appear sometimes rather than permanently.
+         Pig Pen anchor is at the club/car-park entrance area; the nearest valid open spot in the
+         car park becomes the helicopter centre.
+       * Editing anchors: add `x y z_reference Name` lines to big_open_spaces.txt.
+   - Bike passengers:
+       * Motorcycles/BMX get a passenger pillion slot if their model data has none, and a
+         girlfriend/gang member boards properly seated behind you (CPed::SetPedPositionInCar
+         after boarding, then the normal car-drive task keeps them in the pillion position)
+         instead of running alongside the bike.
+   - All-car modding in red-spanner/TransFender garages + Banshee nitro:
+       * On entering the game the mod patches all 212 vehicle models: nitro bottles,
+         hydraulics and stereo are added to their available-upgrade lists, and handling
+         low-rider/street-racer flags are cleared so every car can be taken to the normal
+         red-spanner / TransFender mod shop and modified.
+       * Every Banshee (model 429, including traffic) is given the game's infinite nitro
+         sentinel (m_nNitroBoosts=101 with HF_NOS_INSTALLED), so nitrous bursts never run
+         out; it is only re-applied when missing, not while the boost is active.
+       * Custom stronger-car upgrades (SA has no native armor/tyre upgrade labels, so these
+         are mod purchases usable while driving a car/monster truck; cost deducted from score):
+           ./mp-action.sh armor 1      $500   light armour  (keeps health >= 400)
+           ./mp-action.sh armor 2      $1500  medium armour (keeps health >= 550)
+           ./mp-action.sh armor 3      $3000  heavy armour  (keeps health >= 700)
+           ./mp-action.sh tyres        $1000  bulletproof tyres (repaired every tick)
+           ./mp-action.sh reinforce    $5000  reinforced chassis (health 1500, floor >= 950)
+         Custom purchases apply to the car you are driving (tracking resets if it disappears
+         or on game exit).
+   - Automatic gang/girlfriend boarding + alt-fire for occupants:
+       * Any car/bike you drive (and our spawned open-space tank/heli when you are nearby)
+         auto-boards passengers: a girlfriend ped (models 190-195) within ~18 m of the vehicle
+         boards FIRST, then up to 3 friendly green Grove members fill available spaces (limited
+         by the vehicle's real passenger seats; Hunter/Rhino are given 1 passenger seat, bikes/
+         BMX get 1 pillion seat). Gang riders stop being teleported/tasked while inside.
+         Boarding for your driven vehicle waits ~1.5 s after you enter (so it never interrupts
+         the enter animation); while you pilot a helicopter/plane, no new passengers are warped
+         in mid-flight (allies already seated stay). Before boarding, the ped is verified to be
+         a live, non-removed ped-pool member of the expected model, and its old combat/AI tasks
+         are cleared so a leftover task cannot fight the car-drive task or crash animations.
+       * Passenger entry is warped with CTaskSimpleCarSetPedInAsPassenger, so it works without
+         walking around the car. Driver seat is left for you.
+       * Alt fire (VEHICLE_FIREWEAPON_ALT / LCTRL / LeftShoulder1): Hunter pilot/driver and
+         passenger fire the mounted minigun (CVehicle::FirePlaneGuns); Rhino driver fires cannon
+         via the game, and a passenger pressing alt-fire fires the Rhino's forward machine guns
+         (CVehicle::FireFixedMachineGuns). Works for every local player seat via CPad::
+         GetCarGunFired()==2.
+
+CRASH LOG
+   Any fatal signal (SIGSEGV/SIGBUS/SIGABRT/SIGFPE/SIGILL) is captured to
+   /home/jay/Documents/Apps/Games/GTA-SA/MP/crash.log (override with GTAMP_CRASH_LOG=/path).
+   It records the signal, fault address, PC/LR and their offset from gta_sa, game state,
+   the last 80 mod log events, and a backtrace (gta_sa+0x... and mod symbol offsets).
+   Reproduce the issue and share crash.log to pinpoint the exact game function.
+
+TROUBLESHOOTING
+---------------
+- Wayland startup hangs/black window: try SDL_VIDEODRIVER=x11 ./start-mp.sh ...
+- If peds appear in floors/roofs or crash during heavy fights: make sure you restarted MP
+  after rebuilding; the current build checks ground level/road proximity and defers ped
+  deletion through the game's own cleanup path.
+- GTA SA window minimized/occluded stops SwapWindow; action/drop scripts queue until you
+  switch to the game window.
+- Logs: MP/logs/server.log, MP/logs/client.log ([gtamp] lines for symbols, server, remote
+  peds, gang spawns/kills, deaths, territory, loot, helis).
+- Port in use: ./start-server.sh --port 7778 + start-mp.sh --port 7778.
+- MP profile missing/seeding: remove mp-user/GTASAsf1.b (or ./rollback.sh --purge) and relaunch.
+- "gta_sa is not running in MP mode": launch via launcher Host/Join or start-mp.sh (mod not
+  loaded by single-player start.sh).
+- Client cannot connect to a hostname: confirm DNS A/AAAA resolves to the host, TCP 7777 is
+  firewalled open, or (Cloudflare Tunnel) that cloudflared access tcp is running locally on
+  127.0.0.1:17777 and you passed that local address/port to start-mp.sh. Client log prints
+  "connected to <host>:<port> via <ip> (IPv4/IPv6)" or "connect failed on all N addresses".
+- Gang/ped pool exhausted: use ./mp-action.sh clear, or reload the save.

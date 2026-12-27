@@ -1,0 +1,7 @@
+# Optional explicit tank spawn spots in/near open police station garages or bays.
+# One per line:  x y z   (z is a reference height; ground/roof is re-found when loading).
+# Leave empty to auto-pick an open, non-road, pole/building-clear spot near the nearest
+# police station restart point (CRestart::PoliceRestartPoints).
+
+# Examples (uncomment/edit to your map):
+# 1550.0 -1675.0 13.0
