@@ -1,0 +1,210 @@
+
+==== GTA SA MP crash 1798399575.666 ====
+signal=11 (Segmentation fault) si_code=1 fault_addr=0xd001ec5
+pc=0xaaaae6502d94 lr=0xaaaae65063b8 sp=0xffffc940f1b0 game_base=0xaaaae6180000 (pc-game=0x382d94 lr-game=0x3863b8)
+mod_state: ready=1 player=(2113.14 -1292.60 23.98) tick=26482
+last mod events (oldest first):
+  [gtamp] territory: 7 Downtown_LS 0 none 0 1550.0 -1680.0 150.0
+  [gtamp] Banshee traffic boost: added model 429 to 14 general car groups
+  [gtamp] Banshee traffic frequency boosted to 30
+  [gtamp] all-car modding enabled: 212 vehicle models patched, 680 upgrade slots added, 14 handling entries reclassified as red-spanner/TransFender cars
+  [gtamp] loaded 5 big open space(s) from /home/jay/Documents/Apps/Games/GTA-SA/MP/big_open_spaces.txt
+  [gtamp] loaded 3 helicopter pad(s) from /home/jay/Documents/Apps/Games/GTA-SA/MP/helipads.txt
+  [gtamp] loaded 10 multistorey car park roof candidate(s) from /home/jay/Documents/Apps/Games/GTA-SA/MP/carpark_roofs.txt
+  [gtamp] tank spawn timer armed: next Rhino in 10 minutes
+  [gtamp] loaded 7 church location(s) from /home/jay/Documents/Apps/Games/GTA-SA/MP/churches.txt
+  [gtamp] Banshee active in loaded appropriate traffic cars
+  [gtamp] dropped nearby ammo crate (weapon 25, 143 rounds) and armour at 2498.9 -1710.2
+  [gtamp] unlimited nitrous bursts enabled for Banshees (boosts set to 101)
+  [gtamp] initial family spawn: queued 4 near player + 0 near church (active cap 4 per gang)
+  [gtamp] recruited green Grove member at 2485.7 -1680.0 12.3 (1/4 alive)
+  [gtamp] territory: 0 Grove_Street 1 jay 1 2495.0 -1685.0 130.0
+  [gtamp] recruited green Grove member at 2486.3 -1679.0 12.3 (2/4 alive)
+  [gtamp] territory: 0 Grove_Street 1 jay 2 2495.0 -1685.0 130.0
+  [gtamp] recruited green Grove member at 2492.7 -1674.2 12.3 (3/4 alive)
+  [gtamp] territory: 0 Grove_Street 1 jay 3 2495.0 -1685.0 130.0
+  [gtamp] recruited green Grove member at 2496.6 -1673.1 12.3 (4/4 alive)
+  [gtamp] territory: 0 Grove_Street 1 jay 4 2495.0 -1685.0 130.0
+  [gtamp] dropped $1000 alley cash at 2484.5 -1718.9 15.5
+  [gtamp] spawned green attack helicopter in open space at 2570.9 -1666.5 1.6 (not near road/light poles, clearance ok)
+  [gtamp] friendly gang member boarded vehicle (passenger seat 0)
+  [gtamp] dropped nearby ammo crate (weapon 28, 98 rounds) and armour at 2504.9 -1714.1
+  [gtamp] minute Ballas wave: queued 4 purple enemy spawns (alive/pending cap 4)
+  [gtamp] spawned purple Ballas enemy at 2408.2 -1802.2 12.5
+  [gtamp] spawned purple Ballas enemy at 2420.2 -1800.4 12.5
+  [gtamp] spawned purple Ballas enemy at 2411.3 -1816.2 12.4
+  [gtamp] spawned purple Ballas enemy at 2417.1 -1802.3 12.4
+  [gtamp] dropped $1000 alley cash at 2389.4 -1817.9 12.5
+  [gtamp] friendly gang member boarded vehicle (passenger seat 0)
+  [gtamp] dropped nearby ammo crate (weapon 30, 117 rounds) and armour at 2427.3 -1845.6
+  [gtamp] purple Ballas gang member died; dropped $256 and weapon 22
+  [gtamp] purple Ballas gang member died; dropped $315 and weapon 22
+  [gtamp] territory: 0 Grove_Street 1 jay 3 2495.0 -1685.0 130.0
+  [gtamp] spawned green attack helicopter in open space at 2470.0 -1861.8 1.3 (not near road/light poles, clearance ok)
+  [gtamp] dropped $1000 alley cash at 2262.7 -1722.8 12.5
+  [gtamp] dropped nearby ammo crate (weapon 28, 73 rounds) and armour at 2229.1 -1739.6
+  [gtamp] minute Ballas wave: queued 2 purple enemy spawns (alive/pending cap 4)
+  [gtamp] spawned purple Ballas enemy at 2207.3 -1646.3 14.3
+  [gtamp] spawned purple Ballas enemy at 2194.8 -1645.8 14.3
+  [gtamp] dropped nearby ammo crate (weapon 25, 63 rounds) and armour at 2173.9 -1724.9
+  [gtamp] territory: 1 Idlewood 1 jay 3 2000.0 -1720.0 180.0
+  [gtamp] spawned green attack helicopter in open space at 1935.7 -1816.6 13.2 (not near road/light poles, clearance ok)
+  [gtamp] dropped $1000 alley cash at 2074.5 -1853.1 12.5
+  [gtamp] dropped nearby ammo crate (weapon 22, 124 rounds) and armour at 2104.8 -1842.5
+  [gtamp] dropped under-bridge stash (weapon 24 + armour) at 2115.4 -1643.8 12.4
+  [gtamp] territory: 3 Glen_Park 1 jay 3 2050.0 -1400.0 150.0
+  [gtamp] spawned green attack helicopter in open space at 2253.8 -1430.0 23.9 (not near road/light poles, clearance ok)
+  [gtamp] dropped nearby ammo crate (weapon 25, 141 rounds) and armour at 2114.8 -1434.8
+  [gtamp] territory: 2 Jefferson 1 jay 3 2220.0 -1300.0 160.0
+  [gtamp] dropped $1000 alley cash at 2196.7 -1545.8 1.2
+  [gtamp] dropped under-bridge stash (weapon 25 + armour) at 2414.1 -1831.9 7.5
+  [gtamp] dropped nearby ammo crate (weapon 25, 139 rounds) and armour at 2456.6 -1910.1
+  [gtamp] green Grove gang member died; dropped $51 and weapon 22
+  [gtamp] dropped $1000 alley cash at 2687.8 -1925.3 12.5
+  [gtamp] spawned green attack helicopter in open space at 2605.4 -1884.6 3.5 (not near road/light poles, clearance ok)
+  [gtamp] dropped nearby ammo crate (weapon 28, 64 rounds) and armour at 2638.2 -1980.4
+  [gtamp] dropped under-bridge stash (weapon 28 + armour) at 2641.6 -2048.7 12.6
+  [gtamp] minute family wave: queued 1 near player + 0 near church (alive/pending cap 4)
+  [gtamp] recruited green Grove member at 2463.3 -2047.2 23.2 (4/4 alive)
+  [gtamp] dropped $1000 alley cash at 2369.1 -2037.8 12.5
+  [gtamp] territory: 6 Willowfield 1 jay 4 2200.0 -2200.0 170.0
+  [gtamp] dropped nearby ammo crate (weapon 22, 90 rounds) and armour at 2200.6 -2018.4
+  [gtamp] spawned green attack helicopter in open space at 2185.7 -1984.9 13.2 (not near road/light poles, clearance ok)
+  [gtamp] territory: 1 Idlewood 1 jay 4 2000.0 -1720.0 180.0
+  [gtamp] dropped nearby ammo crate (weapon 24, 126 rounds) and armour at 1989.6 -1639.7
+  [gtamp] dropped $1000 alley cash at 2069.4 -1653.3 12.5
+  [gtamp] dropped under-bridge stash (weapon 24 + armour) at 2213.0 -1596.0 10.5
+  [gtamp] spawned green attack helicopter in open space at 2131.8 -1494.5 23.5 (not near road/light poles, clearance ok)
+  [gtamp] territory: 2 Jefferson 1 jay 4 2220.0 -1300.0 160.0
+  [gtamp] dropped nearby ammo crate (weapon 22, 172 rounds) and armour at 2177.5 -1277.5
+  [gtamp] territory: 3 Glen_Park 1 jay 4 2050.0 -1400.0 150.0
+  [gtamp] occasional car park tank timer armed for PigPen_CarPark (next try in 56 s)
+  [gtamp] dropped $1000 alley cash at 2091.7 -1265.1 24.5
+  [gtamp] purple Ballas gang member died; dropped $592 and weapon 28
+  [gtamp] purple Ballas gang member died; dropped $508 and weapon 22
+  [gtamp] purple Ballas gang member died; dropped $334 and weapon 28
+  [gtamp] purple Ballas gang member died; dropped $324 and weapon 28
+backtrace:
+  #0 0xffff8edb86d0
+  #1 0xffff8ee3e910 linux-vdso.so.1 __kernel_rt_sigreturn+0x0
+  #2 0xaaaae6502d94 gta_sa+0x382d94
+  #3 0xaaaae65063b8 gta_sa+0x3863b8
+  #4 0xaaaae64ec580 gta_sa+0x36c580
+  #5 0xaaaae649d0b4 gta_sa+0x31d0b4
+  #6 0xaaaae64a9f68 gta_sa+0x329f68
+  #7 0xaaaae64aa36c gta_sa+0x32a36c
+  #8 0xaaaae67e17fc gta_sa+0x6617fc
+  #9 0xaaaae68adc30 gta_sa+0x72dc30
+  #10 0xffff8b002f1c
+  #11 0xffff8b00305c libc.so.6 __libc_start_main+0x9c
+  #12 0xaaaae62df2b0 gta_sa+0x15f2b0
+
+==== GTA SA MP crash 1798404145.131 ====
+signal=11 (Segmentation fault) si_code=1 fault_addr=0x13
+pc=0xaaaad9d813a4 lr=0xaaaad9d8877c sp=0xffffeb1b08d0 game_base=0xaaaad9c20000 (pc-game=0x1613a4 lr-game=0x16877c)
+mod_state: ready=1 player=(2164.86 -678.19 51.12) tick=131104
+last mod events (oldest first):
+  [gtamp] spawned green attack helicopter in open space at 2015.0 -1234.7 21.6 (not near road/light poles, clearance ok)
+  [gtamp] purple Ballas gang member died; dropped $405 and weapon 28
+  [gtamp] dropped nearby ammo crate (weapon 28, 163 rounds) and armour at 2061.1 -1312.2
+  [gtamp] dropped $1000 alley cash at 2095.4 -1308.5 23.0
+  [gtamp] spawned green attack helicopter in open space at 2046.1 -1248.3 23.3 (not near road/light poles, clearance ok)
+  [gtamp] dropped nearby ammo crate (weapon 25, 62 rounds) and armour at 2110.3 -1322.0
+  [gtamp] minute Ballas wave: queued 4 purple enemy spawns (alive/pending cap 4)
+  [gtamp] spawned purple Ballas enemy at 2080.5 -1305.0 22.8
+  [gtamp] spawned purple Ballas enemy at 2085.1 -1307.6 23.0
+  [gtamp] spawned purple Ballas enemy at 2089.5 -1303.4 22.8
+  [gtamp] spawned purple Ballas enemy at 2095.6 -1307.5 23.0
+  [gtamp] spawned green attack helicopter in open space at 2082.1 -1175.9 24.7 (not near road/light poles, clearance ok)
+  [gtamp] purple Ballas gang member died; dropped $291 and weapon 22
+  [gtamp] purple Ballas gang member died; dropped $593 and weapon 22
+  [gtamp] dropped $1000 alley cash at 2090.6 -1330.5 23.0
+  [gtamp] purple Ballas gang member died; dropped $357 and weapon 22
+  [gtamp] dropped nearby ammo crate (weapon 29, 164 rounds) and armour at 2051.3 -1314.3
+  [gtamp] spawned green attack helicopter in open space at 1999.3 -1201.1 16.3 (not near road/light poles, clearance ok)
+  [gtamp] minute Ballas wave: queued 3 purple enemy spawns (alive/pending cap 4)
+  [gtamp] dropped $1000 alley cash at 2039.8 -1328.4 23.0
+  [gtamp] spawned purple Ballas enemy at 2037.0 -1334.1 23.0
+  [gtamp] spawned purple Ballas enemy at 2035.1 -1334.2 23.0
+  [gtamp] spawned purple Ballas enemy at 2038.9 -1335.0 23.0
+  [gtamp] dropped nearby ammo crate (weapon 22, 90 rounds) and armour at 2051.0 -1346.8
+  [gtamp] purple Ballas gang member died; dropped $293 and weapon 28
+  [gtamp] purple Ballas gang member died; dropped $537 and weapon 22
+  [gtamp] green Grove gang member died; dropped $117 and weapon 22
+  [gtamp] territory: 3 Glen_Park 1 jay 3 2050.0 -1400.0 150.0
+  [gtamp] territory: 2 Jefferson 1 jay 3 2220.0 -1300.0 160.0
+  [gtamp] minute Ballas wave: queued 2 purple enemy spawns (alive/pending cap 4)
+  [gtamp] spawned purple Ballas enemy at 2065.0 -1306.0 22.8
+  [gtamp] spawned purple Ballas enemy at 2064.2 -1305.0 22.8
+  [gtamp] dropped nearby ammo crate (weapon 25, 130 rounds) and armour at 2057.0 -1308.7
+  [gtamp] purple Ballas gang member died; dropped $591 and weapon 22
+  [gtamp] purple Ballas gang member died; dropped $457 and weapon 28
+  [gtamp] minute family wave: queued 1 near player + 0 near church (alive/pending cap 4)
+  [gtamp] recruited green Grove member at 2051.5 -1339.7 22.8 (4/4 alive)
+  [gtamp] territory: 3 Glen_Park 1 jay 4 2050.0 -1400.0 150.0
+  [gtamp] purple Ballas gang member died; dropped $287 and weapon 22
+  [gtamp] purple Ballas gang member died; dropped $267 and weapon 22
+  [gtamp] dropped $1000 alley cash at 2041.3 -1341.7 22.8
+  [gtamp] dropped nearby ammo crate (weapon 25, 101 rounds) and armour at 2044.1 -1327.3
+  [gtamp] territory: 2 Jefferson 1 jay 4 2220.0 -1300.0 160.0
+  [gtamp] green Grove gang member died; dropped $125 and weapon 22
+  [gtamp] green Grove gang member died; dropped $68 and weapon 22
+  [gtamp] territory: 2 Jefferson 1 jay 2 2220.0 -1300.0 160.0
+  [gtamp] territory: 3 Glen_Park 1 jay 2 2050.0 -1400.0 150.0
+  [gtamp] minute Ballas wave: queued 4 purple enemy spawns (alive/pending cap 4)
+  [gtamp] spawned purple Ballas enemy at 2094.3 -1381.1 22.8
+  [gtamp] spawned purple Ballas enemy at 2095.0 -1387.2 22.8
+  [gtamp] spawned purple Ballas enemy at 2117.9 -1384.7 22.8
+  [gtamp] purple Ballas gang member died; dropped $573 and weapon 28
+  [gtamp] spawned purple Ballas enemy at 2107.0 -1387.6 22.8
+  [gtamp] green Grove gang member died; dropped $110 and weapon 22
+  [gtamp] territory: 2 Jefferson 1 jay 1 2220.0 -1300.0 160.0
+  [gtamp] territory: 3 Glen_Park 1 jay 1 2050.0 -1400.0 150.0
+  [gtamp] spawned green attack helicopter in open space at 2290.7 -1410.0 23.5 (not near road/light poles, clearance ok)
+  [gtamp] dropped nearby ammo crate (weapon 29, 135 rounds) and armour at 2254.9 -1393.1
+  [gtamp] minute family wave: queued 3 near player + 0 near church (alive/pending cap 4)
+  [gtamp] recruited green Grove member at 2272.7 -1385.9 22.8 (2/4 alive)
+  [gtamp] territory: 2 Jefferson 1 jay 2 2220.0 -1300.0 160.0
+  [gtamp] recruited green Grove member at 2283.0 -1380.7 23.1 (3/4 alive)
+  [gtamp] territory: 2 Jefferson 1 jay 3 2220.0 -1300.0 160.0
+  [gtamp] recruited green Grove member at 2279.8 -1379.6 23.0 (4/4 alive)
+  [gtamp] territory: 2 Jefferson 1 jay 4 2220.0 -1300.0 160.0
+  [gtamp] spawned green attack helicopter 1/4 in PigPen_CarPark car park/open space at 2413.3 -1227.8 24.1 (clearance/road/poles ok)
+  [gtamp] spawned occasional Rhino tank in PigPen_CarPark car park/open space at 2418.0 -1224.0 24.0 (clearance/road/poles/fences ok)
+  [gtamp] dropped $1000 alley cash at 2359.9 -1347.2 25.8
+  [gtamp] spawned green attack helicopter 1/4 in PigPen_CarPark car park/open space at 2413.3 -1227.8 24.1 (clearance/road/poles ok)
+  [gtamp] spawned green attack helicopter 2/4 in PigPen_CarPark car park/open space at 2424.3 -1228.9 24.6 (clearance/road/poles ok)
+  [gtamp] spawned green attack helicopter 3/4 in PigPen_CarPark car park/open space at 2418.3 -1238.0 23.8 (clearance/road/poles ok)
+  [gtamp] spawned green attack helicopter 4/4 in PigPen_CarPark car park/open space at 2435.1 -1229.5 24.9 (clearance/road/poles ok)
+  [gtamp] spawned green attack helicopter 2/4 in PigPen_CarPark car park/open space at 2424.3 -1228.9 24.6 (clearance/road/poles ok)
+  [gtamp] spawned green attack helicopter in open space at 2312.0 -1134.7 27.0 (not near road/light poles, clearance ok)
+  [gtamp] purple Ballas gang member died; dropped $463 and weapon 22
+  [gtamp] dropped nearby ammo crate (weapon 24, 114 rounds) and armour at 2271.4 -757.6
+  [gtamp] minute Ballas wave: queued 2 purple enemy spawns (alive/pending cap 4)
+  [gtamp] dropped $1000 alley cash at 2054.1 -589.9 68.1
+  [gtamp] spawned green attack helicopter in open space at 2164.1 -678.4 50.3 (not near road/light poles, clearance ok)
+  [gtamp] friendly gang member boarded vehicle (passenger seat 0)
+backtrace:
+  #0 0xffff8efb8990
+  #1 0xffff8f03d910 linux-vdso.so.1 __kernel_rt_sigreturn+0x0
+  #2 0xaaaad9d813a4 gta_sa+0x1613a4
+  #3 0xaaaad9d8877c gta_sa+0x16877c
+  #4 0xaaaad9d80174 gta_sa+0x160174
+  #5 0xaaaad9d88bf4 gta_sa+0x168bf4
+  #6 0xaaaad9d88efc gta_sa+0x168efc
+  #7 0xaaaad9d89584 gta_sa+0x169584
+  #8 0xaaaada163f88 gta_sa+0x543f88
+  #9 0xaaaada163e18 gta_sa+0x543e18
+  #10 0xaaaada1b2d70 gta_sa+0x592d70
+  #11 0xaaaada075970 gta_sa+0x455970
+  #12 0xaaaada040918 gta_sa+0x420918
+  #13 0xaaaada038af8 gta_sa+0x418af8
+  #14 0xaaaad9f8c580 gta_sa+0x36c580
+  #15 0xaaaad9f3d0b4 gta_sa+0x31d0b4
+  #16 0xaaaad9f49f68 gta_sa+0x329f68
+  #17 0xaaaad9f4a36c gta_sa+0x32a36c
+  #18 0xaaaada2817fc gta_sa+0x6617fc
+  #19 0xaaaada34dc30 gta_sa+0x72dc30
+  #20 0xffff8b202f1c
+  #21 0xffff8b20305c libc.so.6 __libc_start_main+0x9c
+  #22 0xaaaad9d7f2b0 gta_sa+0x15f2b0

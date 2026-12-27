@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -133,6 +134,8 @@ typedef void (*fn_CTaskComplexKillPedOnFoot_ctor_t)(void *, void *, int, unsigne
 typedef void (*fn_CPed_SetPedType_t)(void *, int);
 typedef void *(*fn_CVehicle_new_t)(size_t);
 typedef void (*fn_CHeli_ctor_t)(void *, int, unsigned char);
+typedef void (*fn_CCivilianPed_ctor_t)(void *, int, unsigned int);
+typedef void (*fn_CVehicle_SetVehicleCreatedBy_t)(void *, int);
 typedef void (*fn_CPlaceable_SetOrientation_t)(void *, float, float, float);
 typedef void (*fn_CPlaceable_SetPosition_t)(void *, const CVector *);
 typedef void (*fn_CEntity_SetStatus_t)(void *, int);
@@ -154,6 +157,18 @@ typedef void *(*fn_CTaskSimpleCarSetPedInAsPassenger_ctor_t)(void *, void *, int
 typedef void (*fn_CTaskSimpleCarSetPedInAsPassenger_SetWarping_t)(void *);
 typedef unsigned char (*fn_CTaskSimpleCarSetPedInAsPassenger_ProcessPed_t)(void *, void *);
 typedef void (*fn_CTaskSimpleCarSetPedInAsPassenger_Delete_t)(void *);
+typedef unsigned char (*fn_CTaskSimpleCarExit_ProcessPed_t)(void *, void *);
+typedef void (*fn_CTaskSimpleCarExit_ComputeAnimID_t)(void *, int *, int *);
+typedef void (*fn_CTaskSimpleCarSetPedOut_ctor_t)(void *, void *, int, unsigned char);
+typedef void (*fn_CTaskSimpleCarSetPedOut_SetWarping_t)(void *);
+typedef void (*fn_CTaskSimpleCarSetPedOut_ProcessPed_t)(void *, void *);
+typedef void (*fn_CTaskSimpleCarSetPedOut_dtor_t)(void *);
+typedef int (*fn_CCarEnterExit_ComputeTargetDoorToExit_t)(void *, void *);
+typedef void *(*fn_CPtrListDoubleLink_GetHeadPtr_t)(void *);
+typedef void *(*fn_CPtrNode_GetPtr_t)(const void *);
+typedef void *(*fn_CPtrNode_GetNextPtr_t)(void *);
+typedef void (*fn_CPtrNodeDoubleLink_Remove_t)(void *, void *);
+typedef void (*fn_CPtrNodeDoubleLink_delete_t)(void *);
 typedef void (*fn_CVehicle_delete_t)(void *);
 typedef void (*fn_CAutomobile_ctor_t)(void *, int, unsigned char, unsigned char);
 typedef void (*fn_CAutomobile_PlaceOnRoadProperly_t)(void *);
@@ -208,6 +223,8 @@ static fn_CTaskComplexKillPedOnFoot_ctor_t fn_KillTask_ctor;
 static fn_CPed_SetPedType_t fn_CPed_SetPedType;
 static fn_CVehicle_new_t fn_CVehicle_new;
 static fn_CHeli_ctor_t fn_CHeli_ctor;
+static fn_CCivilianPed_ctor_t fn_CCivilianPed_ctor;
+static fn_CVehicle_SetVehicleCreatedBy_t fn_CVehicle_SetVehicleCreatedBy;
 static fn_CPlaceable_SetOrientation_t fn_CPlaceable_SetOrientation;
 static fn_CPlaceable_SetPosition_t fn_CPlaceable_SetPosition;
 static fn_CEntity_SetStatus_t fn_CEntity_SetStatus;
@@ -231,6 +248,24 @@ static fn_CTaskSimpleCarSetPedInAsPassenger_ctor_t fn_SetInPassengerCtor;
 static fn_CTaskSimpleCarSetPedInAsPassenger_SetWarping_t fn_SetInPassengerWarp;
 static fn_CTaskSimpleCarSetPedInAsPassenger_ProcessPed_t fn_SetInPassengerProcess;
 static fn_CTaskSimpleCarSetPedInAsPassenger_Delete_t fn_SetInPassengerDelete;
+static fn_CTaskSimpleCarExit_ProcessPed_t g_orig_CarGetOut_ProcessPed;
+static fn_CTaskSimpleCarExit_ProcessPed_t g_orig_CarJumpOut_ProcessPed;
+static fn_CTaskSimpleCarExit_ComputeAnimID_t fn_CarGetOut_ComputeAnimID;
+static fn_CTaskSimpleCarExit_ComputeAnimID_t fn_CarJumpOut_ComputeAnimID;
+static fn_CTaskSimpleCarSetPedOut_ctor_t fn_SetPedOutCtor;
+static fn_CTaskSimpleCarSetPedOut_SetWarping_t fn_SetPedOutWarp;
+static fn_CTaskSimpleCarSetPedOut_ProcessPed_t fn_SetPedOutProcess;
+static fn_CTaskSimpleCarSetPedOut_dtor_t fn_SetPedOutDtor;
+static fn_CCarEnterExit_ComputeTargetDoorToExit_t fn_ComputeTargetDoorToExit;
+static fn_CPtrListDoubleLink_GetHeadPtr_t fn_ListGetHeadPtr;
+static fn_CPtrNode_GetPtr_t fn_NodeGetPtr;
+static fn_CPtrNode_GetNextPtr_t fn_NodeGetNextPtr;
+static fn_CPtrNodeDoubleLink_Remove_t fn_NodeRemove;
+static fn_CPtrNodeDoubleLink_delete_t fn_NodeDelete;
+static void *g_moving_list_addr = NULL;
+static void *g_anim_assoc_groups_addr = NULL;
+static int *g_num_anim_assoc_defs = NULL;
+static uintptr_t g_cplaceable_vptr = 0;
 static uint16_t *g_car_groups = NULL;
 static int16_t *g_num_car_groups = NULL;
 static int16_t *g_appropriate_loaded_cars = NULL;
@@ -502,6 +537,42 @@ static uintptr_t find_base(void)
     return base;
 }
 
+static void patch_code_ret(void *addr)
+{
+#if defined(__aarch64__)
+    if (!addr)
+        return;
+    long ps = sysconf(_SC_PAGESIZE);
+    if (ps <= 0)
+        ps = 4096;
+    uintptr_t page = (uintptr_t)addr & ~(uintptr_t)(ps - 1);
+    if (mprotect((void *)page, (size_t)ps, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        log_msg("crash hotfix: mprotect failed for %p (%s)", addr, strerror(errno));
+        return;
+    }
+    uint32_t ret_insn = 0xd65f03c0u;
+    memcpy(addr, &ret_insn, sizeof(ret_insn));
+    __builtin___clear_cache((char *)addr, (char *)addr + sizeof(ret_insn));
+    mprotect((void *)page, (size_t)ps, PROT_READ | PROT_EXEC);
+#else
+    (void)addr;
+#endif
+}
+
+static void disable_particle_free_up_hotfix(void)
+{
+    if (!g_base)
+        return;
+    void *fn = (void *)(g_base + SYM_FxManager_FreeUpParticle);
+    patch_code_ret(fn);
+    log_msg("crash hotfix: FxManager::FreeUpParticle disabled in memory (particle pool exhaustion guard)");
+}
+
+static void install_safety_hooks(void);
+static bool hook_CarGetOut_ProcessPed(void *task, void *ped);
+static bool hook_CarJumpOut_ProcessPed(void *task, void *ped);
+static void clean_stale_moving_entities(void);
+
 #define RESOLVE(fn, name, type) \
     fn = (type)(g_base + SYM_##name); \
     if (!fn) { log_msg("missing symbol " #name); g_ok = 0; return; }
@@ -550,6 +621,9 @@ static void resolve_symbols(void)
     RESOLVE(fn_CPed_SetPedType, CPed_SetPedType, fn_CPed_SetPedType_t);
     RESOLVE(fn_CVehicle_new, CVehicle_new, fn_CVehicle_new_t);
     RESOLVE(fn_CHeli_ctor, CHeli_ctor, fn_CHeli_ctor_t);
+    RESOLVE(fn_CCivilianPed_ctor, CCivilianPed_ctor, fn_CCivilianPed_ctor_t);
+    RESOLVE(fn_CVehicle_SetVehicleCreatedBy, CVehicle_SetVehicleCreatedBy, fn_CVehicle_SetVehicleCreatedBy_t);
+    disable_particle_free_up_hotfix();
     RESOLVE(fn_CPlaceable_SetOrientation, CPlaceable_SetOrientation, fn_CPlaceable_SetOrientation_t);
     RESOLVE(fn_CPlaceable_SetPosition, CPlaceable_SetPosition, fn_CPlaceable_SetPosition_t);
     RESOLVE(fn_CEntity_SetStatus, CEntity_SetStatus, fn_CEntity_SetStatus_t);
@@ -573,6 +647,24 @@ static void resolve_symbols(void)
     RESOLVE(fn_SetInPassengerWarp, CTaskSimpleCarSetPedInAsPassenger_SetWarping, fn_CTaskSimpleCarSetPedInAsPassenger_SetWarping_t);
     RESOLVE(fn_SetInPassengerProcess, CTaskSimpleCarSetPedInAsPassenger_ProcessPed, fn_CTaskSimpleCarSetPedInAsPassenger_ProcessPed_t);
     RESOLVE(fn_SetInPassengerDelete, CTaskSimpleCarSetPedInAsPassenger_Delete, fn_CTaskSimpleCarSetPedInAsPassenger_Delete_t);
+    RESOLVE(fn_CarGetOut_ComputeAnimID, CTaskSimpleCarGetOut_ComputeAnimID, fn_CTaskSimpleCarExit_ComputeAnimID_t);
+    RESOLVE(fn_CarJumpOut_ComputeAnimID, CTaskSimpleCarJumpOut_ComputeAnimID, fn_CTaskSimpleCarExit_ComputeAnimID_t);
+    RESOLVE(fn_SetPedOutCtor, CTaskSimpleCarSetPedOut_ctor, fn_CTaskSimpleCarSetPedOut_ctor_t);
+    RESOLVE(fn_SetPedOutWarp, CTaskSimpleCarSetPedOut_SetWarping, fn_CTaskSimpleCarSetPedOut_SetWarping_t);
+    RESOLVE(fn_SetPedOutProcess, CTaskSimpleCarSetPedOut_ProcessPed, fn_CTaskSimpleCarSetPedOut_ProcessPed_t);
+    RESOLVE(fn_SetPedOutDtor, CTaskSimpleCarSetPedOut_dtor, fn_CTaskSimpleCarSetPedOut_dtor_t);
+    RESOLVE(fn_ComputeTargetDoorToExit, CCarEnterExit_ComputeTargetDoorToExit, fn_CCarEnterExit_ComputeTargetDoorToExit_t);
+    RESOLVE(fn_ListGetHeadPtr, CPtrListDoubleLink_GetHeadPtr, fn_CPtrListDoubleLink_GetHeadPtr_t);
+    RESOLVE(fn_NodeGetPtr, CPtrNode_GetPtr, fn_CPtrNode_GetPtr_t);
+    RESOLVE(fn_NodeGetNextPtr, CPtrNode_GetNextPtr, fn_CPtrNode_GetNextPtr_t);
+    RESOLVE(fn_NodeRemove, CPtrNodeDoubleLink_Remove, fn_CPtrNodeDoubleLink_Remove_t);
+    RESOLVE(fn_NodeDelete, CPtrNodeDoubleLink_delete, fn_CPtrNodeDoubleLink_delete_t);
+    g_moving_list_addr = (void *)(g_base + SYM_CWorld_ms_listMovingEntityPtrs);
+    g_anim_assoc_groups_addr = (void *)(g_base + SYM_CAnimManager_ms_aAnimAssocGroups);
+    g_num_anim_assoc_defs = (int *)(g_base + SYM_CAnimManager_ms_numAnimAssocDefinitions);
+    g_cplaceable_vptr = (uintptr_t)(g_base + SYM_CPlaceable_vtable + 16);
+    g_orig_CarGetOut_ProcessPed = (fn_CTaskSimpleCarExit_ProcessPed_t)(g_base + SYM_CTaskSimpleCarGetOut_ProcessPed);
+    g_orig_CarJumpOut_ProcessPed = (fn_CTaskSimpleCarExit_ProcessPed_t)(g_base + SYM_CTaskSimpleCarJumpOut_ProcessPed);
     g_car_groups = (uint16_t *)(g_base + SYM_CPopulation_m_CarGroups);
     g_num_car_groups = (int16_t *)(g_base + SYM_CPopulation_m_nNumCarsInGroup);
     g_appropriate_loaded_cars = (int16_t *)(g_base + SYM_CPopulation_m_AppropriateLoadedCars);
@@ -608,6 +700,7 @@ static void resolve_symbols(void)
     g_mi_bodyarmour = (uint16_t *)(g_base + SYM_MI_PICKUP_BODYARMOUR);
     g_mi_health = (uint16_t *)(g_base + SYM_MI_PICKUP_HEALTH);
     g_players_base = (char *)(g_base + SYM_CWorld_Players);
+    install_safety_hooks();
     log_msg("resolved game symbols, base=0x%lx", (unsigned long)g_base);
 }
 
@@ -1085,19 +1178,20 @@ static void set_ped_heading(void *ped, float h)
 
 static void *spawn_remote_ped(const struct Peer *peer)
 {
-    if (!fn_CPed_new || !fn_CPed_ctor)
+    if (!fn_CPed_new || !fn_CCivilianPed_ctor)
         return NULL;
+    if (fn_CStreaming_HasModelLoaded && !fn_CStreaming_HasModelLoaded(0)) {
+        if (fn_CStreaming_RequestModel)
+            fn_CStreaming_RequestModel(0, 0);
+        if (fn_CStreaming_LoadAllRequestedModels)
+            fn_CStreaming_LoadAllRequestedModels(false);
+    }
     void *ped = fn_CPed_new(SIZE_CPED);
     if (!ped)
         return NULL;
-    fn_CPed_ctor(ped, PEDTYPE_CIVMALE);
+    fn_CCivilianPed_ctor(ped, PEDTYPE_CIVMALE, 0);
     if (fn_CPed_SetCharCreatedBy)
         fn_CPed_SetCharCreatedBy(ped, CHAR_MISSION);
-    if (fn_CStreaming_HasModelLoaded && !fn_CStreaming_HasModelLoaded(0)) {
-        fn_CStreaming_RequestModel(0, 0);
-        fn_CStreaming_LoadAllRequestedModels(false);
-    }
-    fn_CPed_SetModelIndex(ped, 0);
     fn_CWorld_Add(ped);
     fn_CPed_Teleport(ped, (CVector){peer->x, peer->y, peer->z}, 1);
     set_ped_heading(ped, peer->h);
@@ -1927,6 +2021,10 @@ static void destroy_npc_ped(void *ped)
     if (!ped)
         return;
     clear_npc_target_ref(ped);
+    if (g_ped_pool_ptr_addr && !ped_pool_ptr_valid(ped)) {
+        log_msg("skip destroy: ped no longer in ped pool");
+        return;
+    }
     // Defer deletion to the game's own CWorld::Process cleanup (CPopulation::RemovePed).
     // Deleting a ped directly from the swap hook can leave dangling entries in the
     // CReferences lists that CEntity::PruneReferences walks during the next world update.
@@ -1998,20 +2096,16 @@ static void assign_kill_task(void *ped, void *target)
 
 static void *spawn_npc(int team, CVector pos, int model, int pedType, int weapon)
 {
-    if (!fn_CPed_new || !fn_CPed_ctor)
+    if (!fn_CPed_new || !fn_CCivilianPed_ctor)
         return NULL;
     if (!request_model_async(model))
         return NULL;
     void *ped = fn_CPed_new(SIZE_CPED);
     if (!ped)
         return NULL;
-    fn_CPed_ctor(ped, (unsigned int)pedType);
+    fn_CCivilianPed_ctor(ped, (unsigned int)pedType, (unsigned int)model);
     if (fn_CPed_SetCharCreatedBy)
         fn_CPed_SetCharCreatedBy(ped, CHAR_MISSION);
-    if (fn_CPed_SetPedType)
-        fn_CPed_SetPedType(ped, pedType);
-    if (fn_CPed_SetModelIndex)
-        fn_CPed_SetModelIndex(ped, (unsigned int)model);
     fn_CWorld_Add(ped);
     fn_CPed_Teleport(ped, pos, 1);
     fn_CPlaceable_SetHeading(ped, 0.0f);
@@ -2464,8 +2558,11 @@ static struct Carpark g_carparks[32];
 static int g_num_carparks = 0;
 static int g_carparks_loaded = 0;
 
+#define MAX_BIGSPACES 32
+#define MAX_HELIS_PER_BIG_SPACE 4
+#define MAX_NEARBY_HUNTERS 4
 struct BigSpace { float x, y, zref; char name[40]; double next_try; double next_tank; };
-static struct BigSpace g_bigspaces[16];
+static struct BigSpace g_bigspaces[MAX_BIGSPACES];
 static int g_num_bigspaces = 0;
 static int g_bigspaces_loaded = 0;
 static double g_last_bigspace_check = 0.0;
@@ -2654,6 +2751,8 @@ static void *spawn_heli_at(CVector pos, int model)
         fn_CEntity_SetStatus(veh, 4);  // STATUS_ABANDONED
     if (fn_CVehicle_SetCarDoorLocks)
         fn_CVehicle_SetCarDoorLocks(veh, 1);  // CARLOCK_UNLOCKED
+    if (fn_CVehicle_SetVehicleCreatedBy)
+        fn_CVehicle_SetVehicleCreatedBy(veh, 1);  // parked vehicle, like CCarGenerator
     fn_CWorld_Add(veh);
     return veh;
 }
@@ -2667,7 +2766,7 @@ static void *spawn_tank_at(CVector pos)
     void *veh = fn_CVehicle_new(0x4000);
     if (!veh)
         return NULL;
-    fn_CAutomobile_ctor(veh, MODEL_RHINO, 1, 1);
+    fn_CAutomobile_ctor(veh, MODEL_RHINO, 3, 1);
     // Give the Rhino one passenger seat so an ally can ride along.
     *(unsigned char *)((char *)veh + OFF_CVEHICLE_MAXPASSENGERS) = 1;
     fn_CPlaceable_SetPosition(veh, &pos);
@@ -2677,6 +2776,8 @@ static void *spawn_tank_at(CVector pos)
         fn_CEntity_SetStatus(veh, 4);
     if (fn_CVehicle_SetCarDoorLocks)
         fn_CVehicle_SetCarDoorLocks(veh, 1);
+    if (fn_CVehicle_SetVehicleCreatedBy)
+        fn_CVehicle_SetVehicleCreatedBy(veh, 1);
     fn_CWorld_Add(veh);
     if (fn_CAutomobile_PlaceOnRoadProperly)
         fn_CAutomobile_PlaceOnRoadProperly(veh);
@@ -2907,7 +3008,7 @@ static void handle_vehicle_alt_fire(void *local_ped)
     }
 }
 
-static int scan_model_present(CVector pos, float radius, int model)
+static int count_model_present(CVector pos, float radius, int model)
 {
     char *storage;
     unsigned char *flags;
@@ -2916,6 +3017,7 @@ static int scan_model_present(CVector pos, float radius, int model)
     if (!storage || !flags)
         return 0;
     float r2 = radius * radius;
+    int n = 0;
     for (int i = 0; i < count; i++) {
         if (flags[i] & POOL_FLAG_IS_FREE)
             continue;
@@ -2925,9 +3027,14 @@ static int scan_model_present(CVector pos, float radius, int model)
         CVector vp = get_ped_pos(veh, 0, 0, 0);
         float dx = vp.x - pos.x, dy = vp.y - pos.y, dz = vp.z - pos.z;
         if (dx * dx + dy * dy + dz * dz <= r2)
-            return 1;
+            n++;
     }
-    return 0;
+    return n;
+}
+
+static int scan_model_present(CVector pos, float radius, int model)
+{
+    return count_model_present(pos, radius, model) > 0;
 }
 
 static void load_big_open_spaces(void)
@@ -2955,7 +3062,7 @@ static void load_big_open_spaces(void)
         int n = sscanf(p, "%f %f %f %39s", &x, &y, &zref, name);
         if (n < 3)
             continue;
-        if (g_num_bigspaces >= 16)
+        if (g_num_bigspaces >= MAX_BIGSPACES)
             break;
         g_bigspaces[g_num_bigspaces].x = x;
         g_bigspaces[g_num_bigspaces].y = y;
@@ -3017,16 +3124,17 @@ static void update_big_open_spaces(const struct LocalState *st, double now)
         if (now < bs->next_try)
             continue;
         CVector anchor = {bs->x, bs->y, bs->zref};
-        int has_hunter = scan_model_present(anchor, 32.0f, MODEL_HUNTER);
+        int hunters = count_model_present(anchor, 75.0f, MODEL_HUNTER);
         int has_rhino = scan_model_present(anchor, 32.0f, MODEL_RHINO);
         int spawned_any = 0;
-        if (!has_hunter) {
+        if (hunters < MAX_HELIS_PER_BIG_SPACE) {
             CVector hp;
             if (find_big_space_spot(bs, 1, &hp)) {
                 CVector spawn = {hp.x, hp.y, hp.z + 0.65f};
                 void *v = spawn_heli_at(spawn, MODEL_HUNTER);
                 if (v) {
-                    log_msg("spawned green attack helicopter in %s car park/open space center at %.1f %.1f %.1f (clearance/road/poles ok)", bs->name, spawn.x, spawn.y, spawn.z);
+                    hunters++;
+                    log_msg("spawned green attack helicopter %d/%d in %s car park/open space at %.1f %.1f %.1f (clearance/road/poles ok)", hunters, MAX_HELIS_PER_BIG_SPACE, bs->name, spawn.x, spawn.y, spawn.z);
                     if (pdx * pdx + pdy * pdy < 40.0f * 40.0f)
                         auto_board_vehicle(v, st, 0);
                     spawned_any = 1;
@@ -3059,7 +3167,7 @@ static void update_big_open_spaces(const struct LocalState *st, double now)
         } else {
             bs->next_tank = now + 150.0 + (double)rnd_int(0, 150);
         }
-        bs->next_try = now + (spawned_any ? 5.0 : 15.0);
+        bs->next_try = now + (spawned_any ? 2.5 : 8.0);
     }
 }
 
@@ -3179,6 +3287,11 @@ static void update_heli_pads(const struct LocalState *st, double now)
         if (g_next_open_heli == 0.0)
             g_next_open_heli = now + 18.0;
         if (now >= g_next_open_heli) {
+            CVector near_center = {st->x, st->y, st->z};
+            if (count_model_present(near_center, 160.0f, MODEL_HUNTER) >= MAX_NEARBY_HUNTERS) {
+                g_next_open_heli = now + 10.0;
+                return;
+            }
             CVector found = {0, 0, 0};
             int got = 0;
             for (int tries = 0; tries < 80; tries++) {
@@ -3205,7 +3318,7 @@ static void update_heli_pads(const struct LocalState *st, double now)
                 CVector spawn = {found.x, found.y, found.z + 0.65f};
                 void *v = spawn_heli_at(spawn, MODEL_HUNTER);
                 if (v) {
-                    g_next_open_heli = now + 45.0 + (float)rnd_int(0, 30);
+                    g_next_open_heli = now + 22.0 + (float)rnd_int(0, 14);
                     log_msg("spawned green attack helicopter in open space at %.1f %.1f %.1f (not near road/light poles, clearance ok)", spawn.x, spawn.y, spawn.z);
                 } else {
                     g_next_open_heli = now + 3.0;
@@ -3683,7 +3796,7 @@ static void update_banshee_traffic(double now)
 #define HF_LOW_RIDER_BIT 0x02000000u
 #define HF_STREET_RACER_BIT 0x04000000u
 #define NITRO_INFINITE_BOOSTS 101
-#define NUM_VEHICLE_UPGRADE_SLOTS 15
+#define NUM_VEHICLE_UPGRADE_SLOTS 18
 
 static void patch_all_vehicle_mods(void)
 {
@@ -3917,6 +4030,214 @@ static int buy_custom_car_upgrade(const char *cmd, int amount, char *result, siz
                     cost, score - cost);
 }
 
+// ---- crash guards: car-exit animations in mod-added seats, stale moving-list nodes ----
+#define OFF_CENTITY_FLAGS 40
+#define OFF_CPHYSICAL_MOVING_NODE 216
+#define OFF_CVEHICLE_MODELINFO 1184
+
+static int car_exit_anim_valid(int groupId, int animId)
+{
+    if (!g_anim_assoc_groups_addr || !g_num_anim_assoc_defs)
+        return 1;
+    char *groups = *(char **)g_anim_assoc_groups_addr;
+    int num_groups = *g_num_anim_assoc_defs;
+    if (!groups || num_groups <= 0)
+        return 1;
+    if (groupId < 0 || groupId >= num_groups)
+        return 0;
+    char *grp = groups + (size_t)groupId * 0x20;
+    char *anim_array = *(char **)(grp + 8);
+    int num_anims = *(int *)(grp + 16);
+    int id_offset = *(int *)(grp + 20);
+    int idx = animId - id_offset;
+    if (!anim_array || idx < 0 || idx >= num_anims)
+        return 0;
+    char *assoc = anim_array + (size_t)idx * 0x20;
+    if (!assoc)
+        return 0;
+    void *hierarchy = *(void **)(assoc + 24);
+    return hierarchy != NULL;
+}
+
+static int warp_ped_out_of_car(void *veh, void *ped)
+{
+    if (!veh || !ped)
+        return 0;
+    if (!ped_in_vehicle(ped))
+        return 1;
+    if (!fn_SetPedOutCtor || !fn_SetPedOutProcess || !fn_SetPedOutDtor)
+        return 0;
+    int door = 10;
+    if (fn_ComputeTargetDoorToExit)
+        door = fn_ComputeTargetDoorToExit(veh, ped);
+    unsigned char taskbuf[0x80] __attribute__((aligned(16)));
+    memset(taskbuf, 0, sizeof(taskbuf));
+    fn_SetPedOutCtor(taskbuf, veh, door, 1);
+    if (fn_SetPedOutWarp)
+        fn_SetPedOutWarp(taskbuf);
+    fn_SetPedOutProcess(taskbuf, ped);
+    fn_SetPedOutDtor(taskbuf);
+    return !ped_in_vehicle(ped);
+}
+
+static bool car_exit_task_hook(void *task, void *ped, int veh_off, int door_off,
+                               fn_CTaskSimpleCarExit_ComputeAnimID_t compute,
+                               fn_CTaskSimpleCarExit_ProcessPed_t orig)
+{
+    if (!g_ok || !task || !ped)
+        return orig ? (orig(task, ped) != 0) : true;
+    void *veh = *(void **)((char *)task + veh_off);
+    if (!veh)
+        return orig ? (orig(task, ped) != 0) : true;
+    if (!vehicle_ptr_alive(veh) || !ped_pool_ptr_valid(ped)) {
+        static double last_log = 0.0;
+        double now = now_seconds();
+        if (now - last_log > 2.0) {
+            last_log = now;
+            log_msg("car exit guard: invalid vehicle/ped in exit task; finishing task without anim");
+        }
+        return true;
+    }
+    void *mi = *(void **)((char *)veh + OFF_CVEHICLE_MODELINFO);
+    int groupId = -1, animId = -1;
+    if (!mi || !compute) {
+        if (orig)
+            return orig(task, ped) != 0;
+        return true;
+    }
+    compute(task, &groupId, &animId);
+    if (!car_exit_anim_valid(groupId, animId)) {
+        void *myveh = *(void **)((char *)ped + OFF_CPED_MYVEHICLE);
+        if (myveh && vehicle_ptr_alive(myveh))
+            veh = myveh;
+        int door = *(int *)((char *)task + door_off);
+        (void)door;
+        int warped = warp_ped_out_of_car(veh, ped);
+        static double last_log = 0.0;
+        double now = now_seconds();
+        if (now - last_log > 2.0) {
+            last_log = now;
+            int16_t model = *(int16_t *)((char *)veh + OFF_CENTITY_MODEL);
+            log_msg("car exit guard: model %d missing exit anim (group %d anim %d); %s",
+                    model, groupId, animId, warped ? "warped ped out safely" : "skipped anim");
+        }
+        return true;
+    }
+    return orig ? (orig(task, ped) != 0) : true;
+}
+
+static bool hook_CarGetOut_ProcessPed(void *task, void *ped)
+{
+    return car_exit_task_hook(task, ped, 40, 48, fn_CarGetOut_ComputeAnimID, g_orig_CarGetOut_ProcessPed);
+}
+
+static bool hook_CarJumpOut_ProcessPed(void *task, void *ped)
+{
+    return car_exit_task_hook(task, ped, 32, 44, fn_CarJumpOut_ComputeAnimID, g_orig_CarJumpOut_ProcessPed);
+}
+
+static void *install_branch_hook(void *target, void *replacement)
+{
+#if defined(__aarch64__)
+    if (!target || !replacement)
+        return NULL;
+    void *tramp = mmap(NULL, 4096, PROT_READ | PROT_WRITE | PROT_EXEC,
+                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (tramp == MAP_FAILED)
+        return NULL;
+    memcpy(tramp, target, 16);
+    uint32_t *t = (uint32_t *)((char *)tramp + 16);
+    t[0] = 0x58000050u;  // ldr x16, #8
+    t[1] = 0xd61f0200u;  // br x16
+    uint64_t resume = (uint64_t)((char *)target + 16);
+    memcpy(&t[2], &resume, sizeof(resume));
+
+    uint32_t patch[4];
+    patch[0] = 0x58000050u;
+    patch[1] = 0xd61f0200u;
+    uint64_t dest = (uint64_t)replacement;
+    memcpy(&patch[2], &dest, sizeof(dest));
+
+    long ps = sysconf(_SC_PAGESIZE);
+    if (ps <= 0)
+        ps = 4096;
+    uintptr_t page = (uintptr_t)target & ~(uintptr_t)(ps - 1);
+    if (mprotect((void *)page, (size_t)ps, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+        return NULL;
+    memcpy(target, patch, sizeof(patch));
+    __builtin___clear_cache((char *)target, (char *)target + sizeof(patch));
+    mprotect((void *)page, (size_t)ps, PROT_READ | PROT_EXEC);
+    __builtin___clear_cache((char *)tramp, (char *)tramp + 4096);
+    return tramp;
+#else
+    (void)target;
+    (void)replacement;
+    return NULL;
+#endif
+}
+
+static int g_safety_hooks_installed = 0;
+
+static void install_safety_hooks(void)
+{
+    if (g_safety_hooks_installed || !g_ok)
+        return;
+    g_safety_hooks_installed = 1;
+    if (g_orig_CarGetOut_ProcessPed) {
+        void *tramp = install_branch_hook((void *)(g_base + SYM_CTaskSimpleCarGetOut_ProcessPed),
+                                          (void *)&hook_CarGetOut_ProcessPed);
+        if (tramp)
+            g_orig_CarGetOut_ProcessPed = (fn_CTaskSimpleCarExit_ProcessPed_t)tramp;
+        else
+            log_msg("safety hook: could not hook CTaskSimpleCarGetOut::ProcessPed");
+    }
+    if (g_orig_CarJumpOut_ProcessPed) {
+        void *tramp = install_branch_hook((void *)(g_base + SYM_CTaskSimpleCarJumpOut_ProcessPed),
+                                          (void *)&hook_CarJumpOut_ProcessPed);
+        if (tramp)
+            g_orig_CarJumpOut_ProcessPed = (fn_CTaskSimpleCarExit_ProcessPed_t)tramp;
+        else
+            log_msg("safety hook: could not hook CTaskSimpleCarJumpOut::ProcessPed");
+    }
+    log_msg("safety hooks installed: car-exit animation guard + moving-entity list guard");
+}
+
+static void clean_stale_moving_entities(void)
+{
+    if (!g_ok || !g_moving_list_addr || !fn_ListGetHeadPtr || !fn_NodeGetPtr ||
+        !fn_NodeGetNextPtr || !fn_NodeRemove || !fn_NodeDelete)
+        return;
+    void *list = g_moving_list_addr;
+    void *node = fn_ListGetHeadPtr(list);
+    int removed = 0;
+    for (int guard = 0; node && guard < 200000; guard++) {
+        void *next = fn_NodeGetNextPtr(node);
+        void *ent = fn_NodeGetPtr(node);
+        int bad = 0;
+        if (!ent) {
+            bad = 1;
+        } else {
+            uintptr_t vptr = *(uintptr_t *)ent;
+            if (vptr == 0 || vptr == g_cplaceable_vptr ||
+                vptr < g_base || vptr >= g_base + 0x2000000UL) {
+                bad = 1;
+            } else {
+                void *back = *(void **)((char *)ent + OFF_CPHYSICAL_MOVING_NODE);
+                if (back != node)
+                    bad = 1;
+            }
+        }
+        if (bad) {
+            fn_NodeRemove(node, list);
+            fn_NodeDelete(node);
+            removed++;
+        }
+        node = next;
+    }
+    if (removed > 0)
+        log_msg("moving-entity list guard: removed %d stale node(s)", removed);
+}
+
 static void mod_tick(void)
 {
     if (!g_ok)
@@ -3948,6 +4269,7 @@ static void mod_tick(void)
     }
 
     double now = now_seconds();
+    clean_stale_moving_entities();
     if (st.ready) {
         g_last_ready_time = now;
         if (st.z < 800.0f) {

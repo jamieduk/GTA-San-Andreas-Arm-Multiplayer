@@ -19,3 +19,22 @@
 1550.0 1500.0 40.0 LV_Airport
 
 # Add more open lots/car parks: x y z_reference Name
+
+# Extra big empty car parks / open spaces (each anchor is filled with several
+# green attack helicopters, spread across clear spots around the anchor).
+# Los Santos beaches / open lots
+450.0 -1880.0 15.0 LS_SantaMaria_Beach
+620.0 -2050.0 15.0 LS_Verona_Beach
+2700.0 -2350.0 15.0 LS_EastBeach_Lot
+
+# San Fierro open yards / docks
+-1950.0 250.0 35.0 SF_Doherty_Yard
+-1700.0 250.0 30.0 SF_EasterBasin_Docks
+
+# Bone County desert open areas
+-300.0 1600.0 20.0 BoneCounty_Desert
+150.0 2150.0 25.0 BoneCounty_North
+
+# Las Venturas open lots
+1700.0 1200.0 25.0 LV_South_Lot
+1200.0 1300.0 35.0 LV_Blackfield_Lot
